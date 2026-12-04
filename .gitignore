@@ -78,3 +78,6 @@ Thumbs.db
 *.tsbuildinfo
 *.log
 .vercel/
+
+# Private database/configuration backups stay on this computer.
+/backups/

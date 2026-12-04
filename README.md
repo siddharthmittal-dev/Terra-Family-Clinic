@@ -117,7 +117,7 @@ Set `OPENAI_API_KEY` in `backend/.env` for embeddings and document answers.
 OpenAI requests can incur usage charges. Compose supplies the internal database,
 Redis and index paths. Keep `ASSISTANT_PROVIDER=local` for the current setup.
 
-In `frontend/.env.local`, retain `NEXT_PUBLIC_API_URL=http://localhost:8000`.
+In `frontend/.env.local`, retain `NEXT_PUBLIC_API_URL=http://127.0.0.1:8000`. Open the app at `http://127.0.0.1:3000` so the browser session uses a consistent host.
 To enable role password autofill, set `NEXT_PUBLIC_PATIENT_PASSWORD`,
 `NEXT_PUBLIC_RECEPTIONIST_PASSWORD` and `NEXT_PUBLIC_OWNER_PASSWORD` to the
 existing account passwords. Rebuild the frontend after changing these values.
@@ -176,10 +176,10 @@ Production builds may need network access for the configured Google font.
 
 | Destination | Local address |
 | --- | --- |
-| Home | http://localhost:3000/ |
-| Sign in | http://localhost:3000/login#sign-in |
-| API health | http://localhost:8000/health |
-| API reference | http://localhost:8000/docs |
+| Home | http://127.0.0.1:3000/ |
+| Sign in | http://127.0.0.1:3000/login#sign-in |
+| API health | http://127.0.0.1:8000/health |
+| API reference | http://127.0.0.1:8000/docs |
 
 Frontend scripts and published Compose ports bind to loopback. This project is
 currently operated on localhost; deployment is outside the current scope.

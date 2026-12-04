@@ -8,7 +8,7 @@ export type LoadState<T> =
 
 // Loads once on mount. `refresh` reloads and keeps the current data on screen;
 // `retry` shows the loading state again. `load` must be a stable reference.
-export function useLoader<T>(load: () => Promise<T>) {
+export function useLoader<T>(load: () => Promise<T>, revision = 0) {
   const [state, setState] = useState<LoadState<T>>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -25,7 +25,7 @@ export function useLoader<T>(load: () => Promise<T>) {
     return () => {
       active = false;
     };
-  }, [load, attempt]);
+  }, [load, attempt, revision]);
 
   const refresh = useCallback(() => setAttempt((n) => n + 1), []);
   const retry = useCallback(() => {

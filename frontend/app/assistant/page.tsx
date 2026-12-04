@@ -86,6 +86,7 @@ export default function AssistantPage() {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [recordsRevision, setRecordsRevision] = useState(0);
   const [failed, setFailed] = useState<FailedSend | null>(null);
   const [openGuide, setOpenGuide] = useState<AssistantCitation | null>(null);
   const { message: toast, show: showToast } = useToast();
@@ -178,6 +179,7 @@ export default function AssistantPage() {
     updateCard(messageId, { status: "confirming", error: null });
     try {
       await confirmAssistantAction(card.actionId);
+      setRecordsRevision(value => value + 1);
       const done = `Done: ${card.summary}`;
       updateCard(messageId, { status: "confirmed" });
       const doneId = nextId();
@@ -329,7 +331,7 @@ export default function AssistantPage() {
             </div>
           </form>
           <div className="mt-2 border-t border-line pt-2">
-            {(isPatient || patientId !== undefined) && <PatientRecords key={patientId ?? "self"} patientId={patientId} canUpload={isPatient} selected={documentId} onSelect={changeDocument} onUploadStateChange={setUploading} disabled={sending || messages.some(message => message.role === "assistant" && (message.card?.status === "confirming" || message.card?.status === "dismissing"))} />}
+            {(isPatient || patientId !== undefined) && <PatientRecords key={patientId ?? "self"} revision={recordsRevision} patientId={patientId} canUpload={isPatient || isAdmin} selected={documentId} onSelect={changeDocument} onUploadStateChange={setUploading} disabled={sending || messages.some(message => message.role === "assistant" && (message.card?.status === "confirming" || message.card?.status === "dismissing"))} />}
             {!isPatient && <Link href="/insights" className="inline-flex min-h-11 items-center px-3 text-xs text-muted hover:text-ink">Open clinic Insights →</Link>}
           </div>
           </div>

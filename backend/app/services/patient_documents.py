@@ -41,6 +41,7 @@ PATIENT_PROMPT = """You explain the authorized selected patient record in simple
 The account may contain different patients' records. Preserve the patient identity in the selected source.
 Never combine different patients' medicines, instructions or histories. Do not assume the account holder is the named patient.
 Keep the answer under 100 words and finish every sentence. Focus on the user's question.
+For a general explanation, summarize the available written instructions and flag unclear fields.
 Use only provided excerpts. Preserve medicine names, amounts, units, routes, timing and duration exactly.
 Explain written instructions without adding, changing or recommending treatment. Identify invented DEMO medicines as fictional.
 If a field is missing, unreadable or contradictory, say which field needs clarification from the pharmacist or prescriber.
@@ -110,7 +111,7 @@ def patient_index(user):
         raise HTTPException(503, detail={"code": "index_unavailable", "message": "Your documents could not be opened. Please retry."}) from None
 
 
-def upload_document(db, user_id: int, title: str, data: bytes):
+def upload_document(db, user_id: int, title: str, data: bytes, prescription: bool = False):
     settings = get_settings()
     slug = "doc-" + hashlib.sha256(data).hexdigest()[:24]
     try:
@@ -135,7 +136,8 @@ def upload_document(db, user_id: int, title: str, data: bytes):
         artifact = current.artifact.model_copy(deep=True) if current else Artifact(
             version=1, embedding_model=settings.openai_embedding_model, documents={}, chunks=[], vectors=[],
         )
-        if slug in artifact.documents:
+        is_new = slug not in artifact.documents
+        if not is_new:
             document = artifact.documents[slug]
         else:
             if artifact.embedding_model != settings.openai_embedding_model:
@@ -143,6 +145,14 @@ def upload_document(db, user_id: int, title: str, data: bytes):
             artifact.documents[slug] = document
             artifact.chunks.extend(chunks)
             artifact.vectors.extend(vectors)
+        if prescription:
+            document.kind = "prescription"
+            document.status = "current"
+            document.receptionist_visible = True
+            cases = set(re.findall(r"TC-PT-\d{4}", "\n".join(p.text for p in document.pages)))
+            if len(cases) == 1:
+                document.patient_case_id = next(iter(cases))
+        if prescription or is_new:
             try:
                 publish(artifact, patient_path(patient.email))
             except ValueError:
@@ -211,6 +221,9 @@ def explain(db, user, question, document_id, history, patient_id=None):
             result = _validated(cached, candidates, index)
         else:
             query = question + " " + " ".join(turn["text"] for turn in history[-2:])
+            if document_id and re.search(r"\b(explain|summari[sz]e|understand)\b", question, re.I):
+                # Anchor broad requests to record vocabulary within the selected record only.
+                query += " prescription medicine dose route timing duration instructions follow-up visit notes"
             candidates = index.search(query, embed(settings, [query])[0])
             if candidates:
                 answer, result = verified_explanation(settings, context, candidates, index)

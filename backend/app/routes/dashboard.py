@@ -25,6 +25,7 @@ class UserOut(BaseModel):
 
 
 class Counts(BaseModel):
+    awaiting_outcome: int
     upcoming: int
     completed: int
     cancelled: int
@@ -110,7 +111,10 @@ def get_dashboard(user: User = Depends(get_current_user), db: Session = Depends(
     return DashboardOut(
         user=UserOut(id=user.id, name=user.name, email=user.email, role=user.role),
         next_appointment=next_appointment,
-        counts=Counts(upcoming=upcoming, completed=completed, cancelled=cancelled),
+        counts=Counts(upcoming=upcoming, completed=completed, cancelled=cancelled,
+            awaiting_outcome=db.scalar(_scoped(select(func.count()).select_from(Appointment)
+                .join(Slot, Appointment.slot_id == Slot.id)
+                .where(Appointment.status == "booked", Slot.ends_at <= now), user))),
         recent_activity=activity,
         staff_summary={
             "today_visits": db.scalar(select(func.count(Appointment.id)).join(Slot, Appointment.slot_id == Slot.id).where(

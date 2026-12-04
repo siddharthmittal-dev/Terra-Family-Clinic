@@ -74,6 +74,7 @@ function DashboardBody({ data }: { data: Dashboard }) {
     { label: "Upcoming", value: data.counts.upcoming },
     { label: "Completed", value: data.counts.completed },
     { label: "Cancelled", value: data.counts.cancelled },
+    { label: "Awaiting outcome", value: data.counts.awaiting_outcome },
   ];
   const next = data.next_appointment;
 
@@ -83,7 +84,7 @@ function DashboardBody({ data }: { data: Dashboard }) {
         <p className="mt-4 text-sm leading-7">{data.staff_summary.today_visits} scheduled visits today · {data.staff_summary.awaiting_outcome} visits awaiting an outcome.</p>
         <div className="mt-4 flex flex-wrap gap-3"><Link href="/appointments" className={btnSecondary}>Record outcomes</Link>{data.user.role === "admin" && <Link href="/retention" className={btnSecondary}>Patient follow-up</Link>}</div>
       </section>}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className="rounded-[3px] border border-line bg-panel p-5">
             <p className="text-xs text-muted">{stat.label}</p>

@@ -8,7 +8,17 @@ const dayLabel = (day: string) => new Intl.DateTimeFormat("en", { month: "short"
 
 export function DemandForecast({ data }: { data: WorkloadForecastData }) {
   if (data.status !== "ready") {
-    return <section className={panelClass}><h2 className={headingClass}>Appointment-demand model</h2><p role="status" className="mt-3 text-sm leading-6 text-muted">{data.message}</p></section>;
+    const saved = data.historical_evaluation;
+    return <section className={panelClass}><h2 className={headingClass}>Appointment-demand model · historical evaluation</h2>
+      <p role="status" className="mt-3 text-sm leading-6 text-muted">{data.message}</p>
+      {saved && <>
+        <p className="mt-4 text-sm leading-6">Generated history: {saved.training_start} to {saved.training_end}. Selected method: {methodName(saved.selected_method)}. Holdout: {saved.metrics.holdout_start} to {saved.metrics.holdout_end}.</p>
+        <div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><caption className="text-left">Saved holdout errors · visits per day</caption>
+          <thead><tr><th className="p-3">Method</th><th className="p-3">MAE</th><th className="p-3">RMSE</th></tr></thead>
+          <tbody>{(["linear_regression", "baseline"] as const).map(method => <tr key={method}><th className="p-3 font-normal">{methodName(method)}</th><td className="p-3">{saved.metrics.holdout[method].mae.toFixed(2)}</td><td className="p-3">{saved.metrics.holdout[method].rmse.toFixed(2)}</td></tr>)}</tbody>
+        </table></div><ForecastReplay />
+      </>}
+    </section>;
   }
   const total = data.points.reduce((sum, p) => sum + p.predicted_booked, 0);
   const metrics = data.metrics.holdout;

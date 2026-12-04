@@ -151,6 +151,23 @@ def test_old_metadata_defaults_to_private(records, db):
     assert service.permitted_index(actor, subject) is None
 
 
+def test_owner_prescription_upload_is_assigned_and_shared(login, records):
+    patient_id, _, _ = records
+    endpoint = "/api/patient-documents"
+    data = b"Patient case TC-PT-0099. Written prescription for review."
+    params = {"filename": "prescription.txt", "patient_id": patient_id}
+    headers = {"Content-Type": "application/octet-stream"}
+    assert login("receptionist").post(endpoint + "/upload", params=params, content=data, headers=headers).status_code == 403
+    owner = login("admin")
+    response = owner.post(endpoint + "/upload", params=params, content=data, headers=headers)
+    assert response.status_code == 201
+    slug = response.json()["slug"]
+    assert response.json()["status"] == "current"
+    assert len(owner.get(endpoint, params={"patient_id": patient_id}).json()) == 6
+    assert login("patient").get(endpoint + "/" + slug).status_code == 200
+    assert login("receptionist").get(endpoint + "/" + slug, params={"patient_id": patient_id}).status_code == 200
+
+
 def test_upload_preserves_existing_records_and_stays_private(login, records, monkeypatch):
     patient_id, _, _ = records
     path = "/api/patient-documents/upload"

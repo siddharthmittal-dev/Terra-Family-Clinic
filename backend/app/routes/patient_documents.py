@@ -59,16 +59,19 @@ def chat(body: Question, user: User = Depends(get_current_user), db: Session = D
 
 @router.post("/upload", status_code=201)
 async def upload(request: Request, filename: Annotated[str, Query(min_length=1, max_length=120)],
+                 patient_id: int | None = None,
                  user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != "patient":
-        raise HTTPException(403, detail={"code": "patient_only", "message": "Only patients can upload their own records."})
+    if user.role not in ("patient", "admin"):
+        raise HTTPException(403, detail={"code": "patient_only", "message": "Only patients and the clinic owner can upload records."})
+    subject = service.document_subject(db, user, patient_id)
     if request.headers.get("content-type") != "application/octet-stream":
         raise HTTPException(415, detail={"code": "unsupported_media_type", "message": "Send the document as a binary file."})
     if filename != filename.strip() or filename.startswith(".") or any(
         ch in "/\\:" or ord(ch) < 32 or ord(ch) == 127 for ch in filename
     ):
         raise HTTPException(422, detail={"code": "invalid_filename", "message": "Choose a plain filename with a supported extension."})
-    user_id = user.id
+    user_id = subject.id
+    prescription = user.role == "admin"
     # Authentication shares this session and has already opened a read transaction.
     await run_in_threadpool(db.rollback)
     data = bytearray()
@@ -76,7 +79,7 @@ async def upload(request: Request, filename: Annotated[str, Query(min_length=1, 
         if len(data) + len(chunk) > MAX_BYTES:
             raise HTTPException(413, detail={"code": "file_too_large", "message": "Document exceeds 12 MiB."})
         data.extend(chunk)
-    return await run_in_threadpool(service.upload_document, db, user_id, filename, bytes(data))
+    return await run_in_threadpool(service.upload_document, db, user_id, filename, bytes(data), prescription)
 
 
 @router.get("/{slug}/pdf")

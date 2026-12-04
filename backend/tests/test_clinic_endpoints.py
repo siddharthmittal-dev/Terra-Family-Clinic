@@ -124,7 +124,7 @@ def test_dashboard_for_maya_counts_and_next_appointment(login, db: Session) -> N
     assert set(body) == {"user", "next_appointment", "counts", "recent_activity", "staff_summary"}
     assert body["staff_summary"] is None
     assert body["user"] == {"id": body["user"]["id"], "name": "Maya Patel", "email": "maya.patel@terra.example", "role": "patient"}
-    assert body["counts"] == {"upcoming": 2, "completed": 2, "cancelled": 1}
+    assert body["counts"] == {"upcoming": 2, "completed": 2, "cancelled": 1, "awaiting_outcome": 0}
     earliest_booked = maya.get("/api/appointments?status=booked").json()[0]
     assert body["next_appointment"]["id"] == earliest_booked["id"]
 

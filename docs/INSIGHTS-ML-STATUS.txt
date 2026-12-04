@@ -32,7 +32,12 @@ additional mature history and a retention fitting/evaluation implementation are
 needed. See RETENTION-HISTORY-DATASET-PROMPT.txt and CSV-DATASET-REPORT.txt.
 
 Reproduce CSV validation from the repository root:
-.venv\Scripts\python.exe -B -m backend.app.check_clinic_csv "C:\Users\Asus\Desktop\PROJECTS\New folder" --output backend/data/clinic-csv-evaluation.json
+docker compose --profile rag exec -T rag-api python -m app.check_clinic_csv data/presentation --output /tmp/clinic-evaluation-review.json
+
+This writes a review copy inside the container without replacing the displayed
+evaluation. The separate workload model remains a dated historical scenario.
+Its seven-day freshness guard is retained. No newer history was generated on
+27 November; a refreshed operational forecast awaits approved additional data.
 
 Read the report before overwriting it with a replacement dataset. Retraining or
 report regeneration is explicit, never performed during an API request. Earlier

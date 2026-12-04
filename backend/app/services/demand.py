@@ -59,7 +59,10 @@ def demo_forecast(today: date) -> dict:
         if trained_until >= today:
             return {"status": "unavailable", "message": "Training data extends beyond the current date. Refresh the forecast model."}
         if (today - trained_until).days > 7:
-            return {"status": "stale", "message": "Forecast model is older than seven days. Run the training command to refresh it."}
+            return {"status": "stale", "message": "Current predictions are withheld because the model is older than seven days. Saved historical evaluation remains available.",
+                    "historical_evaluation": {"training_start": history[0]["day"], "training_end": history[-1]["day"],
+                        "trained_at": artifact["trained_at"], "selected_method": artifact["selected_method"],
+                        "metrics": artifact["metrics"]}}
         selected = artifact["selected_method"]
         points = []
         for offset in range(1, 8):

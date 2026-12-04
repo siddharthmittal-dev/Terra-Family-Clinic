@@ -90,7 +90,11 @@ def test_demo_missing_corrupt_and_stale_fallback(tmp_path, monkeypatch):
     assert demand.demo_forecast(date(2026, 11, 21))["status"] == "unavailable"
     artifact = train(date(2026, 11, 20))
     path.write_text(json.dumps(artifact))
-    assert demand.demo_forecast(date(2026, 11, 29))["status"] == "stale"
+    stale = demand.demo_forecast(date(2026, 11, 29))
+    assert stale["status"] == "stale"
+    assert "points" not in stale
+    assert stale["historical_evaluation"]["metrics"] == artifact["metrics"]
+    assert stale["historical_evaluation"]["training_end"] == "2026-11-20"
     ready = demand.demo_forecast(date(2026, 11, 21))
     assert ready["status"] == "ready"
     assert len(ready["points"]) == 7

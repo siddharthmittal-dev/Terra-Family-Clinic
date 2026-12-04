@@ -233,7 +233,9 @@ function AppointmentTable({
                 </td>
                 <td className="border-b border-line px-4 py-4 leading-6">{appointment.reason}{appointment.legacy_schedule && <p className="mt-2 text-xs leading-5 text-muted">Legacy booking outside current hours. Original time preserved.</p>}</td>
                 <td className="border-b border-line px-4 py-4">
-                  <StatusTag status={appointment.status} />
+                  {appointment.status === "booked" && tab.id === "past"
+                    ? <span className="text-sm text-muted">Awaiting outcome</span>
+                    : <StatusTag status={appointment.status} />}
                 </td>
                 {isUpcoming && (
                   <td className="border-b border-line px-4 py-4">

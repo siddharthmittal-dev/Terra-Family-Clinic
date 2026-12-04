@@ -126,6 +126,26 @@ def test_explanation_uses_only_authorized_excerpts(login, patient_libraries, mon
     assert result.json()["citations"][0]["slug"] == "doc-maya-p1"
 
 
+def test_broad_selected_explanation_retrieves_without_semantic_match(login, patient_libraries, monkeypatch):
+    # Simulate a generic embedding with no semantic match. Record vocabulary must
+    # still retrieve the permitted text through BM25 without including another patient.
+    monkeypatch.setattr(service, "embed", lambda *args: [[-1.0] + [0.0] * (DIMENSIONS-1)])
+
+    def generated(settings, question, candidates, prompt):
+        assert candidates
+        assert all(c.source == "doc-maya" for c in candidates.values())
+        assert "JORDAN-ONLY" not in " ".join(c.text for c in candidates.values())
+        return Answer(answer="Timing is unreadable; ask your pharmacist.",
+                      evidence=[Evidence(id="0", quote="Timing is unreadable.")])
+
+    monkeypatch.setattr(service, "generate", generated)
+    response = login("patient").post("/api/patient-documents/chat", json={
+        "question": "Explain this", "document_id": "doc-maya",
+    })
+    assert response.status_code == 200
+    assert response.json()["citations"][0]["slug"] == "doc-maya-p1"
+
+
 def test_invalid_citation_fails_closed(login, patient_libraries, monkeypatch):
     monkeypatch.setattr(service, "generate", lambda *args: Answer(
         answer="Invented dose", evidence=[Evidence(id="0", quote="Unwritten dose")]))

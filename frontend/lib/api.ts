@@ -1,7 +1,7 @@
 // Typed client for the Terra backend. Shapes and routes follow docs/api-contract.md.
 // This is the only frontend file that names the default API host.
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 export const SESSION_EXPIRED_EVENT = "terra:session-expired";
 
 export type Role = "patient" | "receptionist" | "admin";
@@ -53,7 +53,7 @@ export interface ActivityItem {
 export interface Dashboard {
   user: User;
   next_appointment: Appointment | null;
-  counts: { upcoming: number; completed: number; cancelled: number };
+  counts: { upcoming: number; completed: number; cancelled: number; awaiting_outcome: number };
   recent_activity: ActivityItem[];
   staff_summary: { today_visits: number; awaiting_outcome: number } | null;
 }
@@ -184,8 +184,8 @@ export interface DocumentReply {
 }
 const patientQuery = (patientId?: number) => patientId === undefined ? "" : `?patient_id=${patientId}`;
 export const getPatientDocuments = (patientId?: number) => request<PatientDocument[]>(`/api/patient-documents${patientQuery(patientId)}`);
-export const uploadPatientDocument = (file: File) => request<PatientDocument>(
-  `/api/patient-documents/upload?filename=${encodeURIComponent(file.name)}`, { method: "POST", file },
+export const uploadPatientDocument = (file: File, patientId?: number) => request<PatientDocument>(
+  `/api/patient-documents/upload?filename=${encodeURIComponent(file.name)}${patientId === undefined ? "" : `&patient_id=${patientId}`}`, { method: "POST", file },
 );
 export const getPatientDocument = (slug: string, patientId?: number) =>
   request<Guide>(`/api/patient-documents/${encodeURIComponent(slug)}${patientQuery(patientId)}`);
@@ -289,7 +289,10 @@ export interface DemandMetrics {
   mae_open_days: number | null;
 }
 
-export type WorkloadForecastData = { status: "unavailable" | "stale"; message: string } | {
+export type WorkloadForecastData = { status: "unavailable" | "stale"; message: string; historical_evaluation?: {
+  training_start: string; training_end: string; trained_at: string; selected_method: string;
+  metrics: { holdout: Record<"linear_regression" | "baseline", DemandMetrics>; holdout_start: string; holdout_end: string };
+} } | {
   status: "ready";
   source: string;
   selected_method: "linear_regression" | "baseline";

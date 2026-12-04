@@ -40,17 +40,19 @@ function Record({ doc, patientId }: { doc: PatientDocument; patientId?: number }
 }
 
 
-export function PatientRecords({ selected, onSelect, onUploadStateChange, disabled, patientId, canUpload }: {
-  selected: string | null; onSelect: (id: string | null) => void; onUploadStateChange: (busy: boolean) => void; disabled: boolean; patientId?: number; canUpload: boolean;
+export function PatientRecords({ selected, onSelect, onUploadStateChange, disabled, patientId, canUpload, revision = 0 }: {
+  selected: string | null; onSelect: (id: string | null) => void; onUploadStateChange: (busy: boolean) => void; disabled: boolean; patientId?: number; canUpload: boolean; revision?: number;
 }) {
   const load = useCallback(async () => ({
     documents: await getPatientDocuments(patientId), summary: await getPatientSummary(patientId),
   }), [patientId]);
-  const { state, retry, refresh } = useLoader(load);
+  const { state, retry, refresh } = useLoader(load, revision);
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30000); return () => clearInterval(timer); }, []);
 
   async function upload(file: File) {
     setUploadStatus("");
@@ -62,7 +64,7 @@ export function PatientRecords({ selected, onSelect, onUploadStateChange, disabl
     setUploading(true);
     onUploadStateChange(true);
     try {
-      const document = await uploadPatientDocument(file);
+      const document = await uploadPatientDocument(file, patientId);
       refresh();
       onSelect(document.slug);
       setUploadStatus(`${document.title} is ready for your questions.`);
@@ -84,7 +86,7 @@ export function PatientRecords({ selected, onSelect, onUploadStateChange, disabl
       {canUpload && <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-muted hover:bg-soft hover:text-ink disabled:opacity-40" disabled={disabled || uploading}
         aria-describedby="upload-document-formats" onClick={() => fileInput.current?.click()}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="m8 12 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9" /></svg>
-        {uploading ? "Processing…" : "Upload document"}
+        {uploading ? "Processing…" : patientId ? "Upload prescription for selected patient" : "Upload document"}
       </button>}
       {active && <span className="max-w-full truncate rounded-full bg-soft px-3 py-2 text-xs" title={active.title}>{active.title.replace(".pdf", "")}</span>}
     </div>
@@ -94,17 +96,17 @@ export function PatientRecords({ selected, onSelect, onUploadStateChange, disabl
         event.currentTarget.value = "";
         if (file) void upload(file);
       }} />
-      <span id="upload-document-formats" className="sr-only">PDF, PNG, JPEG or TXT, up to 12 MiB.</span>
+      <p id="upload-document-formats" className="px-3 py-1 text-xs text-muted">PDF, PNG, JPEG or TXT · up to 12 MiB</p>
       {uploading && <p role="status" className="px-3 py-2 text-xs text-muted">Extracting and indexing your document…</p>}
       {uploadStatus && <p role="status" className="break-words px-3 py-2 text-xs text-muted">{uploadStatus}</p>}
       {uploadError && <p role="alert" className="px-3 py-2 text-sm text-danger">{uploadError}</p>}
     </>}
     <details className="group mt-1">
-      <summary className="w-fit cursor-pointer rounded-full px-3 py-2 text-xs text-muted hover:bg-soft hover:text-ink">Records & appointments{state.data.documents.length > 0 ? ` · ${state.data.documents.length}` : ""}</summary>
-      <div className="mt-3 max-h-[50dvh] space-y-4 overflow-y-auto rounded-xl border border-line bg-bg p-4">
+      <summary className="w-fit cursor-pointer rounded-full px-3 py-2 text-xs text-muted hover:bg-soft hover:text-ink">Records & appointments · {state.data.documents.length} {state.data.documents.length === 1 ? "document" : "documents"}</summary>
+      <div className="mt-3 space-y-4 rounded-xl border border-line bg-bg p-4">
     <h2 className={headingClass}>{patientId ? summary.patient.name : "Your records"}</h2>
     {summary.patient.email && <p className="text-sm text-muted">{summary.patient.email}</p>}
-    {sharedCases && <p className="text-sm leading-6 text-muted">Shared patient workspace. These records belong to different patients. Select a document before asking about its prescription or history.</p>}
+    {sharedCases && <p className="text-sm leading-6 text-muted">Shared patient workspace. These prescriptions represent different patient cases. Select a document for prescription questions. Appointment details below belong to this workspace account, not the individual case selected in a PDF.</p>}
     <p className="text-sm leading-6 text-muted">{restricted ? "Current shared doctor notes and prescriptions" : "Prescriptions, uploaded documents and past visit records"}</p>
     <label className="grid gap-2 text-sm">Document for this conversation
       <select className="min-h-11 w-full border border-line bg-panel px-3" disabled={disabled || uploading}
@@ -113,14 +115,14 @@ export function PatientRecords({ selected, onSelect, onUploadStateChange, disabl
         {state.data.documents.map(doc => <option key={doc.slug} value={doc.slug}>{doc.title.replace(".pdf", "")}</option>)}
       </select>
     </label>
-    {state.data.documents.length === 0 && <p className="text-sm text-muted">No documents are available for this access level.</p>}
+    {state.data.documents.length === 0 && <p className="text-sm text-muted">{restricted ? "No current prescription or doctor note has been assigned for reception access." : "No document has been assigned to this patient yet. For a first visit, the doctor can upload a prescription after the consultation."}</p>}
     {active && <Record key={active.slug} doc={active} patientId={patientId} />}
     <details className={panelClass}>
       <summary className="cursor-pointer text-sm font-semibold">{restricted ? "Upcoming appointments" : "All appointment details"}</summary>
       {summary.appointments.length === 0 && <p className="mt-4 text-sm text-muted">No appointments available.</p>}
       <ul className="mt-4 space-y-4 text-sm">{summary.appointments.map(a =>
         <li key={a.id} className="border-t border-line pt-3">
-          <p>{a.doctor.name} · {a.status}</p>
+          <p>{a.doctor.name} · {a.status === "booked" && Date.parse(a.slot.ends_at) <= now ? "Awaiting outcome" : a.status}</p>
           <p className="mt-1 text-muted">{new Date(a.slot.starts_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</p>
           {a.reason && <p className="mt-2 whitespace-pre-wrap">{a.reason}</p>}
         </li>)}</ul>

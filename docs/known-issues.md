@@ -13,5 +13,5 @@ Updated 26 November 2026. Earlier dated notes are preserved in archive/handoffs/
 - Production frontend builds may need access to the configured Google font. No dependency change was needed for verified builds.
 - Registration is closed by default. Password recovery, email verification, MFA and login rate limiting are not implemented.
 - The final sign-in-only screen and corrected role navigation were verified in Edge Guest on 26 November, along with the existing-data uncertainty graph and interval details. The Guest session was left signed out.
-- Railway deployment, backup/restore verification and operational monitoring remain pending.
+- Deployment is excluded; use localhost. A private local backup was restored into a separate verification database on 27 November and all 12 application tables matched. The temporary verification database was removed. Ongoing backup rotation/monitoring is not automated.
 - A fresh checkout includes approved source documents and CSVs but excludes existing account access, private database contents and retrieval indexes. Rebuild indexes with your own OpenAI key; account provisioning remains a separate operator step.

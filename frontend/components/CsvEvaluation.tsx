@@ -12,7 +12,8 @@ export function CsvEvaluation() {
   const data = state.data;
   const individual = data.individual_no_shows.metrics.holdout;
   return <section className={`${panelClass} mt-10 space-y-5`} aria-label="Appointment dataset analysis">
-    <h2 className={headingClass}>Your dataset forecasts</h2>
+    <h2 className={headingClass}>Historical dataset evaluation</h2>
+    <p className="text-sm leading-6 text-muted">Saved November 2026 forecasts, calculated from history available at that time. These are historical model results, not a forecast for the current month.</p>
     <p className="text-sm leading-6 text-muted">{data.validation.appointments} appointments across {data.validation.patients} patients. Forecasts use the completed May–October 2026 observation window.</p>
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
